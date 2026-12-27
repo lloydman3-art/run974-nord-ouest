@@ -196,11 +196,12 @@ export class ElevationChart {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     const totalKm = this.totalDist / 1000;
-    const xStepKm = totalKm <= 6 ? 1 : totalKm <= 16 ? 2 : totalKm <= 30 ? 5 : 10;
+    const xStepKm =
+      totalKm <= 6 ? 1 : totalKm <= 16 ? 2 : totalKm <= 30 ? 5 : totalKm <= 50 ? 10 : 15;
     for (let km = 0; km <= totalKm + 0.05; km += xStepKm) {
       const x = xOf(Math.min(this.totalDist, km * 1000));
       ctx.fillStyle = '#8b99a4';
-      ctx.fillText(`${km} km`, x, h - bottom + 6);
+      ctx.fillText(`${km} km`, x, h - bottom + 5);
     }
 
     // Remplissage doux par dégradé vertical

@@ -56,4 +56,4 @@ node scripts/test_router.mjs
 
 - **Réseau sentiers & routes** : © contributeurs OpenStreetMap (ODbL), extrait Geofabrik
 - **Relief & altitudes** : Copernicus DEM GLO-30 (ESA / Airbus)
-- **Fonds cartographiques & relief** : IGN Géoplateforme (`data.geopf.fr`), OpenTopoMap, CARTO, Waymarked Trails
+- **Fonds cartographiques & relief** : IGN Géoplateforme (`data.geopf.fr`), OpenTopoMap, Waymarked Trails

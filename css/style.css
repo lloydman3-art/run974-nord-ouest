@@ -1136,6 +1136,11 @@ input[type="range"]::-moz-range-thumb {
   cursor: pointer;
 }
 
+/* Filtre sombre propre sur fond Plan IGN V2 (aucun watermark / clé API) */
+.basemap-dark-filter {
+  filter: invert(0.92) hue-rotate(180deg) brightness(0.74) contrast(1.12) saturate(0.55);
+}
+
 @media (max-width: 900px) {
   :root { --sidebar-w: 100vw; }
   .mobile-panel-toggle { display: inline-flex; }
@@ -1165,11 +1170,25 @@ input[type="range"]::-moz-range-thumb {
     left: 8px;
     right: 8px;
     bottom: 8px;
-    padding: 9px 11px;
+    z-index: 860;
+    padding: 9px 11px 10px;
+    gap: 5px;
   }
-  .elev-title-block h2 { max-width: 165px; }
-  .elev-chart-wrap { height: 96px; }
+  .elev-header { gap: 6px; }
+  .elev-title-block h2 { max-width: 165px; font-size: 13px; }
+  .elev-meta-strip {
+    gap: 8px;
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-wrap: nowrap;
+  }
+  .elev-chart-wrap { height: 104px; padding-bottom: 2px; }
   .map-legend {
+    display: none;
+  }
+  .app-shell.drawer-open .leaflet-control-attribution {
     display: none;
   }
   .map-pill span { display: none; }

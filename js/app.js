@@ -207,6 +207,7 @@ function setBasemap(id) {
     subdomains: cfg.subdomains || 'abc',
     maxZoom: cfg.maxZoom || 18,
     attribution: cfg.attribution,
+    className: cfg.className || '',
   });
   basemapLayer.addTo(map);
   basemapLayer.bringToBack();
