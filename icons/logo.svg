@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="RUN974">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#192229"/>
+      <stop offset="55%" stop-color="#111518"/>
+      <stop offset="100%" stop-color="#0b0e11"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="56%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#ff5c28" stop-opacity="0.30"/>
+      <stop offset="60%" stop-color="#ff5c28" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ff5c28" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="trail" x1="15%" y1="90%" x2="80%" y2="18%">
+      <stop offset="0%" stop-color="#ff4d1a"/>
+      <stop offset="55%" stop-color="#ff8c2e"/>
+      <stop offset="100%" stop-color="#ffd55e"/>
+    </linearGradient>
+    <linearGradient id="ridgeBack" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2b3842"/>
+      <stop offset="100%" stop-color="#151b20"/>
+    </linearGradient>
+    <linearGradient id="ridgeFront" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#212b33"/>
+      <stop offset="100%" stop-color="#0e1216"/>
+    </linearGradient>
+    <filter id="heatGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="pinGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Fond volcanique opaque (iOS arrondit automatiquement les coins) -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+
+  <!-- Courbes de niveau topographiques très discrètes -->
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.055" stroke-width="2">
+    <path d="M-20 140 C 80 110, 145 170, 230 132 C 315 94, 410 140, 535 100"/>
+    <path d="M-20 198 C 90 165, 165 220, 255 182 C 340 148, 425 186, 535 152"/>
+    <path d="M-20 256 C 100 220, 175 268, 285 224 C 370 190, 440 225, 535 204"/>
+  </g>
+
+  <!-- Silhouette sommets de La Réunion (arrière-plan) -->
+  <path d="M0 372 L96 258 L162 316 L268 176 L354 274 L418 220 L512 318 L512 512 L0 512 Z" fill="url(#ridgeBack)"/>
+
+  <!-- Arête éclairée discrète des sommets -->
+  <path d="M0 372 L96 258 L162 316 L268 176 L354 274 L418 220 L512 318" fill="none" stroke="#8aa0b0" stroke-opacity="0.22" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Rempart avant -->
+  <path d="M0 404 L118 332 L210 380 L318 282 L404 344 L512 316 L512 512 L0 512 Z" fill="url(#ridgeFront)"/>
+
+  <!-- Tracé de sentier lumineux façon heatmap (halo + cœur doré) -->
+  <g filter="url(#heatGlow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M108 422 C 138 386, 232 396, 214 344 C 196 292, 304 294, 288 238 C 280 212, 314 196, 338 170"
+          stroke="#ff5c28" stroke-opacity="0.55" stroke-width="30"/>
+    <path d="M108 422 C 138 386, 232 396, 214 344 C 196 292, 304 294, 288 238 C 280 212, 314 196, 338 170"
+          stroke="url(#trail)" stroke-width="14"/>
+    <path d="M108 422 C 138 386, 232 396, 214 344 C 196 292, 304 294, 288 238 C 280 212, 314 196, 338 170"
+          stroke="#fff0a6" stroke-opacity="0.92" stroke-width="5"/>
+  </g>
+
+  <!-- Point de départ émeraude (en bas du tracé) -->
+  <g filter="url(#pinGlow)">
+    <circle cx="108" cy="422" r="24" fill="#14b88a"/>
+    <circle cx="108" cy="422" r="24" fill="none" stroke="#ffffff" stroke-width="8"/>
+  </g>
+
+  <!-- Repère sommet / col lumineux (en haut du tracé) -->
+  <circle cx="348" cy="158" r="18" fill="#ffd55e"/>
+  <circle cx="348" cy="158" r="18" fill="none" stroke="#111518" stroke-width="6"/>
+  <circle cx="348" cy="158" r="6" fill="#ff5c28"/>
+</svg>
