@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>RUN974 · Nord &amp; Ouest — Planificateur Trail &amp; Heatmap La Réunion</title>
+  <meta name="description" content="Trouvez vos itinéraires de trail et course à pied dans le Nord et l'Ouest de La Réunion (974). Heatmap des sentiers fréquentés, boucles &amp; aller-retours sur mesure, profil altimétrique IGN/DEM et export GPX.">
+  <meta name="theme-color" content="#111518">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Carte plein écran -->
+    <main class="map-stage" aria-label="Carte interactive La Réunion Nord et Ouest">
+      <div id="map"></div>
+
+      <!-- Écran de chargement léger -->
+      <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+        <div class="loading-card">
+          <div class="spinner"></div>
+          <p class="loading-title">Chargement du réseau trail 974…</p>
+          <p class="loading-sub" id="loading-status">OSM Nord &amp; Ouest + relief Copernicus 30m</p>
+        </div>
+      </div>
+
+      <!-- Bouton mobile pour ouvrir le panneau -->
+      <button id="mobile-panel-toggle" class="mobile-panel-toggle" type="button" aria-label="Ouvrir le panneau">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        <span>Itinéraires</span>
+      </button>
+
+      <!-- Barre flottante haut-droite : Heatmap & Fonds de carte -->
+      <div class="map-controls-tr">
+        <div class="control-group">
+          <button id="btn-heat-popover" class="map-pill active" type="button" title="Options heatmap" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c.5 4.5-3 6-3 10a4 4 0 0 0 8 0c0-2-1-3.5-2-5 1.5 1 4 3 4 7a7 7 0 1 1-14 0c0-5 4-8 7-12z"/></svg>
+            <span>Heatmap</span>
+          </button>
+          <button id="btn-layers-popover" class="map-pill" type="button" title="Fonds de carte" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span id="active-basemap-label">Relief</span>
+          </button>
+          <button id="btn-locate" class="map-pill icon-only" type="button" title="Me géolocaliser">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          </button>
+          <button id="btn-reset-view" class="map-pill icon-only" type="button" title="Recentrer sur Nord &amp; Ouest">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
+
+        <!-- Popover Heatmap -->
+        <div id="heat-popover" class="map-popover" hidden>
+          <div class="popover-head">
+            <span>Heatmap fréquentation</span>
+            <label class="switch small">
+              <input id="heat-enabled" type="checkbox" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="popover-section">
+            <span class="micro-label">Source</span>
+            <div class="seg-grid two">
+              <button type="button" class="seg-btn active" data-heat-mode="fusion">Fusion Trail 974</button>
+              <button type="button" class="seg-btn" data-heat-mode="strava">Strava Run</button>
+              <button type="button" class="seg-btn" data-heat-mode="osmgps">Traces GPS OSM</button>
+              <button type="button" class="seg-btn" data-heat-mode="waymarked">Balisage GR/PR</button>
+            </div>
+          </div>
+          <div class="popover-section">
+            <div class="range-head">
+              <span class="micro-label">Opacité</span>
+              <span id="heat-opacity-val" class="mono-val">85%</span>
+            </div>
+            <input id="heat-opacity" type="range" min="15" max="100" value="85">
+          </div>
+          <label class="check-row danger">
+            <input id="show-avoid-layer" type="checkbox">
+            <span>Afficher zones douteuses / à éviter</span>
+          </label>
+          <p class="popover-note">Fusionne le réseau réel GR/PR/ONF (net jusqu'au zoom 18) avec les traces publiques Strava &amp; OSM pour éviter les sentiers perdus.</p>
+        </div>
+
+        <!-- Popover Fonds de carte -->
+        <div id="layers-popover" class="map-popover" hidden>
+          <div class="popover-head">
+            <span>Fond de carte</span>
+          </div>
+          <div class="basemap-list" id="basemap-list"></div>
+          <label class="check-row">
+            <input id="toggle-slopes" type="checkbox">
+            <span>Calque pentes &gt; 30° (IGN)</span>
+          </label>
+          <label class="check-row">
+            <input id="toggle-km-markers" type="checkbox" checked>
+            <span>Bornes kilométriques (zoom ≥ 13)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Légende compacte bas droite -->
+      <div class="map-legend" aria-label="Légende carte">
+        <div class="legend-item"><span class="swatch hot"></span>GR / très couru</div>
+        <div class="legend-item"><span class="swatch warm"></span>Sentier fiable</div>
+        <div class="legend-item"><span class="swatch avoid"></span>À éviter</div>
+      </div>
+
+      <!-- Hint flottant si pas encore de point de départ -->
+      <div id="map-hint" class="map-hint" hidden>
+        <span class="hint-dot"></span>
+        Clique sur la carte Nord / Ouest pour poser ton départ
+      </div>
+    </main>
+
+    <!-- Panneau latéral gauche -->
+    <aside id="sidebar" class="sidebar" aria-label="Panneau de planification">
+      <header class="brand-bar">
+        <div class="brand-mark">
+          <svg viewBox="0 0 28 28" width="22" height="22" fill="none" aria-hidden="true">
+            <path d="M3 20l6.5-8.5 4.2 5L18 10l7 10H3z" stroke="#ff5c28" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="9.5" cy="7.5" r="2.2" fill="#14b88a"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>RUN974</h1>
+          <span class="brand-sub">Nord &amp; Ouest · Trail &amp; Heatmap</span>
+        </div>
+        <button id="btn-share" class="icon-btn" type="button" title="Copier le lien de partage" aria-label="Partager">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+        </button>
+        <button id="mobile-panel-close" class="icon-btn mobile-only" type="button" aria-label="Fermer le panneau">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </header>
+
+      <!-- Bloc Point de départ -->
+      <section class="start-box" aria-label="Point de départ">
+        <div class="start-row">
+          <span class="start-indicator" id="start-indicator"></span>
+          <div class="start-info">
+            <span class="micro-label">Point de départ</span>
+            <strong id="start-label">Aucun départ sélectionné</strong>
+            <span class="start-meta" id="start-meta">Clique sur la carte ou choisis un spot ci-dessous</span>
+          </div>
+          <button id="btn-clear-start" class="icon-btn subtle" type="button" title="Effacer le départ" hidden>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="spot-select-row">
+          <select id="spot-select" aria-label="Choisir un spot populaire Nord et Ouest">
+            <option value="">Choisir un spot populaire (16)…</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Onglets principaux -->
+      <nav class="tab-bar" role="tablist" aria-label="Modes de recherche">
+        <button id="tab-generate" class="tab-btn active" role="tab" aria-selected="true" data-tab="generate" type="button">Générer</button>
+        <button id="tab-trails" class="tab-btn" role="tab" aria-selected="false" data-tab="trails" type="button">Sentiers</button>
+        <button id="tab-trace" class="tab-btn" role="tab" aria-selected="false" data-tab="trace" type="button">Tracer</button>
+      </nav>
+
+      <!-- Contenu scrollable -->
+      <div class="sidebar-scroll">
+        <!-- ONGLET 1 : GÉNÉRER -->
+        <section id="panel-generate" class="tab-panel active" role="tabpanel">
+          <div class="field">
+            <span class="micro-label">Format</span>
+            <div class="seg-grid two" id="mode-selector">
+              <button type="button" class="seg-btn active" data-mode="loop">Boucle</button>
+              <button type="button" class="seg-btn" data-mode="out-and-back">Aller-Retour</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="range-head">
+              <span class="micro-label">Distance cible</span>
+              <span class="mono-val big"><span id="dist-val">10</span> km</span>
+            </div>
+            <input id="dist-slider" type="range" min="3" max="45" step="1" value="10">
+            <div class="preset-row" id="dist-presets">
+              <button type="button" class="chip" data-dist="5">5</button>
+              <button type="button" class="chip active" data-dist="10">10</button>
+              <button type="button" class="chip" data-dist="15">15</button>
+              <button type="button" class="chip" data-dist="21">21</button>
+              <button type="button" class="chip" data-dist="30">30</button>
+            </div>
+          </div>
+
+          <div class="field-split">
+            <div class="field">
+              <span class="micro-label">Terrain</span>
+              <div class="seg-grid three" id="terrain-selector">
+                <button type="button" class="seg-btn active" data-terrain="trail">Trail</button>
+                <button type="button" class="seg-btn" data-terrain="mixed">Mixte</button>
+                <button type="button" class="seg-btn" data-terrain="road">Route</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="micro-label">Relief</span>
+              <div class="seg-grid three" id="elev-selector">
+                <button type="button" class="seg-btn" data-elev="flat">Doux</button>
+                <button type="button" class="seg-btn active" data-elev="balanced">Libre</button>
+                <button type="button" class="seg-btn" data-elev="hilly">D+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="micro-label">Direction</span>
+            <div class="dir-grid" id="dir-selector"></div>
+          </div>
+
+          <label class="safe-toggle">
+            <div class="safe-text">
+              <strong>Éviter zones douteuses</strong>
+              <span>Exclut sentiers informels, mal visibles ou exposés</span>
+            </div>
+            <span class="switch">
+              <input id="strict-safe" type="checkbox" checked>
+              <span class="slider"></span>
+            </span>
+          </label>
+
+          <button id="btn-generate" class="btn-primary" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            <span>Générer mes itinéraires</span>
+          </button>
+
+          <div id="results-container" class="results-list" aria-live="polite"></div>
+        </section>
+
+        <!-- ONGLET 2 : SENTIERS DU CATALOGUE -->
+        <section id="panel-trails" class="tab-panel" role="tabpanel" hidden>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input id="trail-search" type="search" placeholder="Rechercher (Orangers, Scout, Maïdo…)">
+          </div>
+          <div class="filter-row" id="trail-filters">
+            <button type="button" class="chip active" data-filter="all">Tous</button>
+            <button type="button" class="chip" data-filter="nearby">À proximité</button>
+            <button type="button" class="chip" data-filter="GR / PR">GR / PR</button>
+            <button type="button" class="chip" data-filter="Hauts Ouest">Hauts Ouest</button>
+            <button type="button" class="chip" data-filter="Mafate Bordure">Mafate</button>
+            <button type="button" class="chip" data-filter="Nord">Nord</button>
+            <button type="button" class="chip" data-filter="Littoral Ouest">Littoral</button>
+          </div>
+          <div id="trail-detail" class="trail-detail" hidden></div>
+          <div id="trails-list" class="results-list"></div>
+        </section>
+
+        <!-- ONGLET 3 : TRACÉ MANUEL SUR HEATMAP -->
+        <section id="panel-trace" class="tab-panel" role="tabpanel" hidden>
+          <p class="trace-intro">Clique sur la carte le long des zones lumineuses de la heatmap : chaque segment s'accroche automatiquement aux sentiers fiables.</p>
+          <div class="trace-stats">
+            <div class="stat-mini">
+              <span class="micro-label">Jalons</span>
+              <strong id="trace-wp-count">0</strong>
+            </div>
+            <div class="stat-mini">
+              <span class="micro-label">Distance</span>
+              <strong id="trace-dist-val">0.0 km</strong>
+            </div>
+            <div class="stat-mini">
+              <span class="micro-label">D+</span>
+              <strong id="trace-gain-val">0 m</strong>
+            </div>
+          </div>
+          <div class="trace-actions">
+            <button id="btn-trace-undo" class="btn-secondary" type="button" disabled>Annuler</button>
+            <button id="btn-trace-close" class="btn-secondary" type="button" disabled>Fermer boucle</button>
+            <button id="btn-trace-reverse" class="btn-secondary" type="button" disabled>Inverser</button>
+            <button id="btn-trace-clear" class="btn-secondary danger" type="button" disabled>Effacer</button>
+          </div>
+          <div id="trace-status" class="trace-status"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Tiroir bas : Profil Altimétrique & Export GPX -->
+    <section id="elev-drawer" class="elev-drawer" hidden aria-label="Profil altimétrique et export">
+      <div class="elev-header">
+        <div class="elev-title-block">
+          <span class="elev-badge" id="elev-route-badge">Recommandée</span>
+          <h2 id="elev-route-name">Itinéraire</h2>
+          <div class="elev-stats-inline" id="elev-stats-inline"></div>
+        </div>
+        <div class="elev-actions">
+          <select id="pace-select" class="pace-select" aria-label="Allure estimée">
+            <option value="easy">Rando-Trail</option>
+            <option value="medium" selected>Trail Moyen</option>
+            <option value="fast">Trail Rapide</option>
+          </select>
+          <button id="btn-export-gpx" class="btn-export" type="button">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>GPX</span>
+          </button>
+          <button id="btn-toggle-drawer" class="icon-btn" type="button" title="Réduire / agrandir">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="elev-body">
+        <div class="elev-meta-strip" id="elev-meta-strip"></div>
+        <div class="elev-chart-wrap">
+          <canvas id="elev-canvas"></canvas>
+          <div id="elev-tooltip" class="elev-tooltip" style="display:none"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast discret -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
